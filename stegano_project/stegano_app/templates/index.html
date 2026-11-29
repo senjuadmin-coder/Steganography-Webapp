@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}StegaVault — Modern Steganography & Crypto Studio{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <span class="hero-tag">Upgraded Steganography &amp; Cryptography Suite</span>
+        <h1>Hide Secrets Inside Pixels. Encrypt Images With AES-256-GCM.</h1>
+        <p>
+            StegaVault upgrades classic LSB steganography with authenticated encryption, keyed pixel scatter,
+            arbitrary file embedding, image-in-image hiding, and visual bit-plane forensics.
+        </p>
+        <div class="hero-actions">
+            <a href="{% url 'encryption' %}" class="btn btn-primary">Hide Text or File</a>
+            <a href="{% url 'decryption' %}" class="btn btn-secondary">Reveal Hidden Data</a>
+            <a href="{% url 'analyze' %}" class="btn btn-secondary">Inspect Image Forensics</a>
+        </div>
+    </div>
+    <div class="hero-specs">
+        <div class="spec-row"><span>Payload Cipher</span><strong>AES-256-GCM + PBKDF2</strong></div>
+        <div class="spec-row"><span>LSB Modes</span><strong>1, 2, or 4 Bits/Channel</strong></div>
+        <div class="spec-row"><span>Stealth Option</span><strong>Keyed PRNG Scatter</strong></div>
+        <div class="spec-row"><span>Compression</span><strong>Automatic zlib Packing</strong></div>
+        <div class="spec-row"><span>Integrity Check</span><strong>CRC32 + GCM Auth Tag</strong></div>
+    </div>
+</section>
+
+<section class="grid-3">
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon">&#128274;</div>
+            <h3>Hide Text or File (LSB)</h3>
+            <p>Embed UTF-8 messages or any secret file into lossless PNG images with live capacity metering, optional AES-256-GCM encryption, and keyed pixel scattering.</p>
+        </div>
+        <a href="{% url 'encryption' %}" class="btn btn-primary">Open Hide Studio</a>
+    </div>
+
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon cyan">&#128269;</div>
+            <h3>Reveal Text or File</h3>
+            <p>Automatically detects bit depth (1/2/4 BPC), sequential or keyed-scatter order, decompresses, and decrypts hidden messages or downloadable files.</p>
+        </div>
+        <a href="{% url 'decryption' %}" class="btn btn-secondary">Open Reveal Studio</a>
+    </div>
+
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon amber">&#128444;</div>
+            <h3>Image-in-Image Stego</h3>
+            <p>Conceal a full secret photograph inside the least-significant bits of a cover image using configurable 2, 3, or 4-bit MSB-to-LSB plane substitution.</p>
+        </div>
+        <a href="{% url 'image_stego' %}" class="btn btn-secondary">Hide / Reveal Image</a>
+    </div>
+
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon">&#128737;</div>
+            <h3>AES-256-GCM Image Encrypt</h3>
+            <p>Transforms any image into an authenticated cryptographic static-noise PNG protected by PBKDF2-HMAC-SHA256 (310,000 iterations).</p>
+        </div>
+        <a href="{% url 'encrypt' %}" class="btn btn-secondary">Encrypt Image</a>
+    </div>
+
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon cyan">&#128275;</div>
+            <h3>AES-256-GCM Image Decrypt</h3>
+            <p>Verify integrity and restore an encrypted noise PNG pixel-for-pixel back to the original image using your passphrase.</p>
+        </div>
+        <a href="{% url 'decrypt' %}" class="btn btn-secondary">Decrypt Image</a>
+    </div>
+
+    <div class="card tool-card">
+        <div>
+            <div class="tool-icon amber">&#128300;</div>
+            <h3>Steganalysis &amp; Forensics</h3>
+            <p>Visualize R/G/B LSB bit-planes, inspect Shannon entropy &amp; chi-square LSB balance, read EXIF/PNG metadata, and download metadata-stripped copies.</p>
+        </div>
+        <a href="{% url 'analyze' %}" class="btn btn-secondary">Open Forensics Lab</a>
+    </div>
+</section>
+
+{% if recent_ops %}
+<section class="card" style="margin-top: 28px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">Recent Vault Activity</h3>
+        <a href="{% url 'history' %}" class="btn btn-secondary btn-sm">View Full Vault</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Operation</th>
+                    <th>Source File</th>
+                    <th>Summary</th>
+                    <th>When</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for op in recent_ops %}
+                <tr>
+                    <td><span class="badge cyan">{{ op.get_operation_type_display }}</span></td>
+                    <td>{{ op.original_filename }}</td>
+                    <td>
+                        {% if op.details.dimensions %}{{ op.details.dimensions }}{% endif %}
+                        {% if op.details.psnr_db %} • PSNR {{ op.details.psnr_db }} dB{% endif %}
+                        {% if op.details.verdict %}{{ op.details.verdict }}{% endif %}
+                    </td>
+                    <td>{{ op.created_at|date:"M d, H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Steganalysis & Forensics Lab — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Steganalysis &amp; Image Forensics Lab</h1>
+    <p>Inspect R/G/B LSB bit-planes visually, measure Shannon entropy &amp; Pair-of-Values chi-square balance, inspect EXIF/PNG metadata, and strip metadata cleanly.</p>
+</div>
+
+<div class="card" style="margin-bottom:24px;">
+    {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+    <form action="{% url 'analyze' %}" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label" for="analyze-input">Upload Image for Forensics Scan</label>
+            <div class="dropzone" data-preview="analyze-preview">
+                <input type="file" id="analyze-input" name="image" accept="image/*" required>
+                <div class="dropzone-title">Drop any PNG, JPG, WebP, or BMP here</div>
+                <div class="dropzone-sub">Extracts bit-planes, entropy metrics, STG2 signatures, and EXIF/PNG chunks</div>
+            </div>
+            <div class="preview-box" id="analyze-preview">
+                <img class="preview-thumb" alt="Forensics preview">
+                <div class="preview-meta"><strong class="preview-name"></strong><span class="preview-info"></span></div>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Run Forensics Inspection</button>
+    </form>
+</div>
+
+{% if analysis %}
+    <div class="alert {% if analysis.verdict_level == 'detected' %}alert-warning{% elif analysis.verdict_level == 'warning' %}alert-warning{% else %}alert-success{% endif %}">
+        <strong>Verdict ({{ analysis.filename }}):</strong> {{ analysis.verdict }}
+        {% if analysis.detected_header %}
+            — Found {{ analysis.detected_header.bpc }} BPC {{ analysis.detected_header.kind }} payload ({{ analysis.detected_header.payload_bytes }} B, {% if analysis.detected_header.encrypted %}Encrypted{% else %}Unencrypted{% endif %}).
+        {% endif %}
+    </div>
+
+    <div class="grid-2" style="margin-bottom:24px;">
+        <div class="card">
+            <h3 style="margin-top:0;">Image &amp; Capacity Profile</h3>
+            <div class="stats-grid">
+                <div class="stat-box"><small>Dimensions</small><strong>{{ analysis.width }} × {{ analysis.height }}</strong></div>
+                <div class="stat-box"><small>Format / Mode</small><strong>{{ analysis.format }} / {{ analysis.mode }}</strong></div>
+                <div class="stat-box"><small>1 BPC Capacity</small><strong>{{ analysis.cap_1bpc }} B</strong></div>
+                <div class="stat-box"><small>2 BPC Capacity</small><strong>{{ analysis.cap_2bpc }} B</strong></div>
+                <div class="stat-box"><small>4 BPC Capacity</small><strong>{{ analysis.cap_4bpc }} B</strong></div>
+            </div>
+            <a href="{{ analysis.clean_download_url }}" class="btn btn-secondary" style="width:100%;">
+                Download Metadata-Stripped PNG ({{ analysis.clean_download_name }})
+            </a>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0;">Channel Bit-Plane Statistics</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Channel</th>
+                            <th>Entropy</th>
+                            <th>LSB 0 %</th>
+                            <th>LSB 1 %</th>
+                            <th>Chi² Norm</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ch in analysis.channel_stats %}
+                        <tr>
+                            <td><strong>{{ ch.name }}</strong></td>
+                            <td>{{ ch.entropy }} bits</td>
+                            <td>{{ ch.lsb_zero_pct }}%</td>
+                            <td>{{ ch.lsb_one_pct }}%</td>
+                            <td>{{ ch.chi_norm }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+        <h3 style="margin-top:0;">LSB Bit-Plane Visualizations (Bit 0 Amplified ×255)</h3>
+        <div class="plane-grid">
+            <div class="plane-card">
+                <img src="{{ analysis.planes.combined }}" alt="Combined RGB LSB plane">
+                <p>Combined RGB LSB Plane</p>
+            </div>
+            <div class="plane-card">
+                <img src="{{ analysis.planes.red }}" alt="Red LSB plane">
+                <p>Red Channel LSB</p>
+            </div>
+            <div class="plane-card">
+                <img src="{{ analysis.planes.green }}" alt="Green LSB plane">
+                <p>Green Channel LSB</p>
+            </div>
+            <div class="plane-card">
+                <img src="{{ analysis.planes.blue }}" alt="Blue LSB plane">
+                <p>Blue Channel LSB</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Embedded EXIF &amp; Container Metadata</h3>
+        {% if analysis.metadata %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Tag / Chunk</th><th>Value</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for item in analysis.metadata %}
+                        <tr>
+                            <td><code>{{ item.key }}</code></td>
+                            <td style="word-break:break-word;">{{ item.value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color:var(--muted); margin:0;">No EXIF or text metadata chunks found in this image.</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

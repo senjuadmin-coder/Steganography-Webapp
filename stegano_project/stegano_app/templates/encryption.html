@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Hide Text or File — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Hide Secret Text or File in Image</h1>
+    <p>Embed confidential text or any binary file inside a cover image using lossless LSB steganography with optional AES-256-GCM encryption and keyed pixel scattering.</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{% url 'encryption' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="payload_mode" id="payload-mode-input" value="{{ active_mode|default:'text' }}">
+
+            <div class="tabs" data-tab-group="hide-mode">
+                <button type="button" class="tab-btn {% if active_mode != 'file' %}active{% endif %}" data-tab-target="panel-text" data-mode-value="text">Hide Secret Text</button>
+                <button type="button" class="tab-btn {% if active_mode == 'file' %}active{% endif %}" data-tab-target="panel-file" data-mode-value="file">Hide Any File</button>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="cover-image-input">1. Cover Image (PNG, JPG, WebP, BMP)</label>
+                <div class="dropzone" data-preview="cover-preview" data-capacity-source="true">
+                    <input type="file" id="cover-image-input" name="image" accept="image/*" required>
+                    <div class="dropzone-title">Drop cover image here or click to browse</div>
+                    <div class="dropzone-sub">Output is always saved as lossless PNG to preserve embedded bits</div>
+                </div>
+                <div class="preview-box" id="cover-preview">
+                    <img class="preview-thumb" alt="Cover preview">
+                    <div class="preview-meta">
+                        <strong class="preview-name"></strong>
+                        <span class="preview-info"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="panel-text" data-tab-panel="hide-mode" style="display: {% if active_mode == 'file' %}none{% else %}block{% endif %};">
+                <div class="form-group">
+                    <label class="form-label" for="secret-text-input">2. Secret Message (UTF-8)</label>
+                    <textarea class="textarea" id="secret-text-input" name="text" placeholder="Enter your confidential message, API keys, notes, or coordinates...">{{ entered_text|default:'' }}</textarea>
+                </div>
+            </div>
+
+            <div id="panel-file" data-tab-panel="hide-mode" style="display: {% if active_mode == 'file' %}block{% else %}none{% endif %};">
+                <div class="form-group">
+                    <label class="form-label" for="secret-file-input">2. Secret File (Document, Key, Archive, Image)</label>
+                    <div class="dropzone" data-preview="secret-file-preview">
+                        <input type="file" id="secret-file-input" name="secret_file">
+                        <div class="dropzone-title">Drop secret file here or click to browse</div>
+                        <div class="dropzone-sub">Filename &amp; MIME type are preserved inside the encrypted header</div>
+                    </div>
+                    <div class="preview-box" id="secret-file-preview">
+                        <div class="preview-meta">
+                            <strong class="preview-name"></strong>
+                            <span class="preview-info"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="capacity-panel" id="capacity-panel">
+                <div class="capacity-header">
+                    <span id="capacity-text">Payload: 0 B • Upload a cover image to calculate capacity</span>
+                </div>
+                <div class="capacity-bar">
+                    <div class="capacity-fill" id="capacity-fill"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="bpc-select">3. Encoding Bit Depth</label>
+                <select class="select" id="bpc-select" name="bpc">
+                    <option value="1" {% if bpc == '1' %}selected{% endif %}>1 Bit/Channel — Maximum Stealth (Imperceptible, ~51 dB PSNR)</option>
+                    <option value="2" {% if bpc == '2' %}selected{% endif %}>2 Bits/Channel — Balanced (2× Capacity, ~44 dB PSNR)</option>
+                    <option value="4" {% if bpc == '4' %}selected{% endif %}>4 Bits/Channel — High Capacity (4× Capacity, subtle texture shift)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="stego-password">4. Passphrase (Optional — Enables AES-256-GCM)</label>
+                <div class="password-wrap">
+                    <input type="password" class="input" id="stego-password" name="password" placeholder="Leave blank for unencrypted LSB, or enter passphrase...">
+                    <button type="button" class="toggle-pass" data-toggle-password="stego-password">Show</button>
+                </div>
+                <span class="form-hint">Protected with PBKDF2-HMAC-SHA256 (310,000 iterations) + AES-256-GCM.</span>
+            </div>
+
+            <div class="options-grid">
+                <label class="check-card">
+                    <input type="checkbox" id="scatter-check" name="scatter" {% if scatter %}checked{% endif %}>
+                    <span>
+                        <strong>Keyed Pixel Scatter</strong>
+                        <small>Permutes bit positions using passphrase PRNG (requires passphrase)</small>
+                    </span>
+                </label>
+                <label class="check-card">
+                    <input type="checkbox" name="compress" {% if compress %}checked{% endif %}>
+                    <span>
+                        <strong>zlib Compression</strong>
+                        <small>Automatically shrinks payload if compression reduces size</small>
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Embed &amp; Generate Stego PNG</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Output Preview &amp; Quality Metrics</h3>
+        {% if result %}
+            <div class="alert alert-success">
+                Secret {{ result.kind }} embedded cleanly! Download the lossless PNG below (avoid JPEG re-compression when sharing).
+            </div>
+
+            <div class="badge-row">
+                <span class="badge green">{{ result.bpc }} BPC</span>
+                {% if result.encrypted %}<span class="badge cyan">AES-256-GCM Encrypted</span>{% else %}<span class="badge">Unencrypted</span>{% endif %}
+                {% if result.scattered %}<span class="badge cyan">Keyed Scatter</span>{% endif %}
+                {% if result.compressed %}<span class="badge">zlib Compressed</span>{% endif %}
+            </div>
+
+            <img src="{{ result.preview_url }}" alt="Generated stego image" class="result-image">
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <small>Resolution</small>
+                    <strong>{{ result.width }} × {{ result.height }}</strong>
+                </div>
+                <div class="stat-box">
+                    <small>PSNR Quality</small>
+                    <strong>{% if result.psnr_db %}{{ result.psnr_db }} dB{% else %}Identical{% endif %}</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Payload Size</small>
+                    <strong>{{ result.payload_bytes }} B</strong>
+                </div>
+                <div class="stat-box">
+                    <small>Capacity Used</small>
+                    <strong>{{ result.capacity_used_pct }}%</strong>
+                </div>
+            </div>
+
+            <a href="{{ result.download_url }}" class="btn btn-primary" style="width:100%;">Download {{ result.download_name }}</a>
+        {% else %}
+            <div class="alert alert-info">
+                Upload a cover image and enter your secret text or file to generate a stego PNG with PSNR fidelity diagnostics.
+            </div>
+            <ul style="color:var(--muted); padding-left:20px; margin:0; font-size:0.92rem;">
+                <li><strong>1 BPC</strong> alters only the single least-significant bit per channel (virtually invisible to human eyes).</li>
+                <li><strong>Keyed Scatter</strong> prevents sequential LSB steganalysis tools from seeing a clustered payload at the top of the image.</li>
+                <li><strong>Lossless PNG</strong> output ensures zero bit loss. Never send stego PNGs through apps that re-encode to JPEG.</li>
+            </ul>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

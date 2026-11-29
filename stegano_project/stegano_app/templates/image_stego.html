@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Image-in-Image Steganography — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Image-in-Image Steganography</h1>
+    <p>Hide a secret image inside the least-significant bits of a cover image using MSB-to-LSB bit substitution, or extract the hidden image back out.</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{% url 'image_stego' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="image-stego-action" value="{{ active_tab|default:'hide' }}">
+
+            <div class="tabs" data-tab-group="img-stego">
+                <button type="button" class="tab-btn {% if active_tab != 'reveal' %}active{% endif %}" data-tab-target="img-panel-hide" data-action-value="hide">Hide Image</button>
+                <button type="button" class="tab-btn {% if active_tab == 'reveal' %}active{% endif %}" data-tab-target="img-panel-reveal" data-action-value="reveal">Reveal Image</button>
+            </div>
+
+            <div id="img-panel-hide" data-tab-panel="img-stego" style="display: {% if active_tab == 'reveal' %}none{% else %}block{% endif %};">
+                <div class="form-group">
+                    <label class="form-label">1. Cover Image (Visible Carrier)</label>
+                    <div class="dropzone" data-preview="img-cover-preview">
+                        <input type="file" name="cover_image" accept="image/*">
+                        <div class="dropzone-title">Drop cover image here or click to browse</div>
+                        <div class="dropzone-sub">Carrier image whose LSBs will hold the secret image</div>
+                    </div>
+                    <div class="preview-box" id="img-cover-preview">
+                        <img class="preview-thumb" alt="Cover preview">
+                        <div class="preview-meta"><strong class="preview-name"></strong><span class="preview-info"></span></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">2. Secret Image (Will be resized to match Cover)</label>
+                    <div class="dropzone" data-preview="img-secret-preview">
+                        <input type="file" name="secret_image" accept="image/*">
+                        <div class="dropzone-title">Drop secret image here or click to browse</div>
+                        <div class="dropzone-sub">For exact pixel-identical image hiding, use "Hide Any File" instead</div>
+                    </div>
+                    <div class="preview-box" id="img-secret-preview">
+                        <img class="preview-thumb" alt="Secret preview">
+                        <div class="preview-meta"><strong class="preview-name"></strong><span class="preview-info"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="img-panel-reveal" data-tab-panel="img-stego" style="display: {% if active_tab == 'reveal' %}block{% else %}none{% endif %};">
+                <div class="form-group">
+                    <label class="form-label">1. Stego Image (Containing Hidden Image)</label>
+                    <div class="dropzone" data-preview="img-stego-preview">
+                        <input type="file" name="stego_image" accept="image/*">
+                        <div class="dropzone-title">Drop stego PNG here or click to browse</div>
+                        <div class="dropzone-sub">Select the same bit depth used when hiding</div>
+                    </div>
+                    <div class="preview-box" id="img-stego-preview">
+                        <img class="preview-thumb" alt="Stego preview">
+                        <div class="preview-meta"><strong class="preview-name"></strong><span class="preview-info"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="img-bits-select">Bit Depth (MSB-to-LSB Planes)</label>
+                <select class="select" id="img-bits-select" name="bits">
+                    <option value="2" {% if bits == '2' %}selected{% endif %}>2 Bits — Higher cover stealth, 4 levels/channel secret</option>
+                    <option value="3" {% if bits == '3' %}selected{% endif %}>3 Bits — Balanced stealth &amp; secret detail</option>
+                    <option value="4" {% if bits == '4' %}selected{% endif %}>4 Bits — Crisp secret image (Default)</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Run Image-in-Image Process</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Result</h3>
+        {% if result %}
+            <div class="alert alert-success">
+                {% if result.action == 'hide' %}
+                    Secret image embedded into cover image at {{ result.bits }} bits/channel!
+                {% else %}
+                    Hidden image reconstructed from {{ result.bits }}-bit LSB planes!
+                {% endif %}
+            </div>
+            <img src="{{ result.preview_url }}" alt="Image steganography output" class="result-image">
+            <div class="stats-grid">
+                <div class="stat-box"><small>Resolution</small><strong>{{ result.width }} × {{ result.height }}</strong></div>
+                <div class="stat-box"><small>Bit Depth</small><strong>{{ result.bits }} bits</strong></div>
+                {% if result.psnr_db %}
+                    <div class="stat-box"><small>Cover PSNR</small><strong>{{ result.psnr_db }} dB</strong></div>
+                {% endif %}
+            </div>
+            <a href="{{ result.download_url }}" class="btn btn-primary" style="width:100%;">Download {{ result.download_name }}</a>
+        {% else %}
+            <div class="alert alert-info">
+                Use <strong>Hide Image</strong> to merge two images into one carrier PNG, or <strong>Reveal Image</strong> to extract the hidden image from the LSB planes.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

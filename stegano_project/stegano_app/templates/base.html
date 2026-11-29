@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}StegaVault — Steganography & Crypto Studio{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'stegavault/app.css' %}">
+</head>
+<body>
+<header class="navbar">
+    <div class="container nav-inner">
+        <a href="{% url 'index' %}" class="brand">
+            <span class="brand-badge">SV</span>
+            <span>StegaVault</span>
+        </a>
+        <nav class="nav-links">
+            <a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">Studio</a>
+            <a href="{% url 'encryption' %}" class="nav-link {% if request.resolver_match.url_name == 'encryption' %}active{% endif %}">Hide Data</a>
+            <a href="{% url 'decryption' %}" class="nav-link {% if request.resolver_match.url_name == 'decryption' %}active{% endif %}">Reveal Data</a>
+            <a href="{% url 'image_stego' %}" class="nav-link {% if request.resolver_match.url_name == 'image_stego' %}active{% endif %}">Image-in-Image</a>
+            <a href="{% url 'encrypt' %}" class="nav-link {% if request.resolver_match.url_name == 'encrypt' %}active{% endif %}">AES Encrypt</a>
+            <a href="{% url 'decrypt' %}" class="nav-link {% if request.resolver_match.url_name == 'decrypt' %}active{% endif %}">AES Decrypt</a>
+            <a href="{% url 'analyze' %}" class="nav-link {% if request.resolver_match.url_name == 'analyze' %}active{% endif %}">Forensics</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">Vault</a>
+            {% endif %}
+        </nav>
+        <div class="nav-auth">
+            {% if user.is_authenticated %}
+                <span class="user-pill">{{ user.username }}</span>
+                <a href="{% url 'logout' %}" class="btn btn-secondary btn-sm">Logout</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Login</a>
+                <a href="{% url 'reg' %}" class="btn btn-primary btn-sm">Register</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <div class="container">
+        StegaVault Studio • LSB Steganography, PBKDF2 + AES-256-GCM Encryption &amp; Forensics Lab
+    </div>
+</footer>
+
+<script src="{% static 'stegavault/app.js' %}"></script>
+</body>
+</html>

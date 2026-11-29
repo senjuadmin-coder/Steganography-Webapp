@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Reveal Hidden Data — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Reveal Hidden Text or File</h1>
+    <p>Upload a StegaVault PNG image to automatically detect bit depth (1/2/4 BPC), keyed scatter order, decrypt AES-256-GCM payloads, and recover hidden text or files.</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{% url 'decryption' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="stego-reveal-input">1. Stego Image (Lossless PNG)</label>
+                <div class="dropzone" data-preview="reveal-preview">
+                    <input type="file" id="stego-reveal-input" name="image" accept="image/*" required>
+                    <div class="dropzone-title">Drop stego PNG here or click to browse</div>
+                    <div class="dropzone-sub">Auto-detects text vs. embedded file and bit depth</div>
+                </div>
+                <div class="preview-box" id="reveal-preview">
+                    <img class="preview-thumb" alt="Stego preview">
+                    <div class="preview-meta">
+                        <strong class="preview-name"></strong>
+                        <span class="preview-info"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reveal-password">2. Passphrase (Required if Encrypted or Scattered)</label>
+                <div class="password-wrap">
+                    <input type="password" class="input" id="reveal-password" name="password" placeholder="Enter passphrase if protected...">
+                    <button type="button" class="toggle-pass" data-toggle-password="reveal-password">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Extract Hidden Payload</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Extracted Payload</h3>
+        {% if result %}
+            <div class="alert alert-success">
+                Hidden {{ result.kind }} recovered and integrity-verified!
+            </div>
+
+            <div class="badge-row">
+                <span class="badge green">{{ result.bpc }} BPC Detected</span>
+                {% if result.encrypted %}<span class="badge cyan">AES-256-GCM Verified</span>{% endif %}
+                {% if result.scattered %}<span class="badge cyan">Keyed Scatter</span>{% endif %}
+                {% if result.compressed %}<span class="badge">Decompressed</span>{% endif %}
+            </div>
+
+            {% if result.kind == 'text' %}
+                <pre class="secret-output" id="revealed-text-box">{{ result.text }}</pre>
+                <button type="button" class="btn btn-secondary" data-copy-target="revealed-text-box">Copy Secret Text</button>
+            {% else %}
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <small>Filename</small>
+                        <strong>{{ result.filename }}</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>File Size</small>
+                        <strong>{{ result.file_size }} B</strong>
+                    </div>
+                    <div class="stat-box">
+                        <small>MIME Type</small>
+                        <strong>{{ result.mime_type }}</strong>
+                    </div>
+                </div>
+                {% if result.is_image and result.preview_url %}
+                    <img src="{{ result.preview_url }}" alt="Extracted image" class="result-image">
+                {% endif %}
+                <a href="{{ result.download_url }}" class="btn btn-primary" style="width:100%;">Download {{ result.filename }}</a>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                Upload a stego image on the left to extract its embedded text message or hidden file.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

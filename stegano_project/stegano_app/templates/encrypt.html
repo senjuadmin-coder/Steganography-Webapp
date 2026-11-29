@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}AES-256-GCM Image Encryption — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>AES-256-GCM Full Image Encryption</h1>
+    <p>Encrypts an entire image using PBKDF2-HMAC-SHA256 (310,000 iterations) + AES-256-GCM authenticated encryption and packs it as a valid cryptographic noise PNG.</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form action="{% url 'encrypt' %}" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label" for="aes-enc-file">1. Image to Encrypt</label>
+                <div class="dropzone" data-preview="aes-enc-preview">
+                    <input type="file" id="aes-enc-file" name="image" accept="image/*" required>
+                    <div class="dropzone-title">Drop image here or click to browse</div>
+                    <div class="dropzone-sub">Zero visual patterns leak (unlike legacy ECB mode)</div>
+                </div>
+                <div class="preview-box" id="aes-enc-preview">
+                    <img class="preview-thumb" alt="Source preview">
+                    <div class="preview-meta"><strong class="preview-name"></strong><span class="preview-info"></span></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="aes-enc-pass">2. Encryption Passphrase</label>
+                <div class="password-wrap">
+                    <input type="password" class="input" id="aes-enc-pass" name="text" placeholder="Enter a strong passphrase..." required>
+                    <button type="button" class="toggle-pass" data-toggle-password="aes-enc-pass">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Encrypt Image with AES-256-GCM</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Encrypted Noise Container</h3>
+        {% if result %}
+            <div class="alert alert-success">
+                Image encrypted with random 128-bit salt, 96-bit nonce, and AES-256-GCM authentication tag!
+            </div>
+            <img src="{{ result.preview_url }}" alt="Encrypted noise PNG" class="result-image">
+            <div class="stats-grid">
+                <div class="stat-box"><small>Container</small><strong>{{ result.width }} × {{ result.height }} PNG</strong></div>
+                <div class="stat-box"><small>Original Bytes</small><strong>{{ result.original_bytes }} B</strong></div>
+                <div class="stat-box"><small>Ciphertext</small><strong>{{ result.encrypted_bytes }} B</strong></div>
+            </div>
+            <a href="{{ result.download_url }}" class="btn btn-primary" style="width:100%;">Download {{ result.download_name }}</a>
+        {% else %}
+            <div class="alert alert-info">
+                Your encrypted output is a valid viewable PNG filled with authenticated ciphertext. Upload it to <strong>AES Decrypt</strong> with your passphrase to restore the exact original image.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

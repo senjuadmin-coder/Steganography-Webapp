@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Create Account — StegaVault{% endblock %}
+
+{% block content %}
+<div style="max-width:520px; margin:20px auto;">
+    <div class="card">
+        <h1 style="margin:0 0 6px; font-size:1.6rem;">Create StegaVault Account</h1>
+        <p style="margin:0 0 22px; color:var(--muted); font-size:0.92rem;">Optional account to track your encrypted outputs and forensics history.</p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:14px;">
+                <div class="form-group">
+                    <label class="form-label" for="reg-fname">First Name</label>
+                    <input type="text" class="input" id="reg-fname" name="fname" value="{{ form_data.fname|default:'' }}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="reg-lname">Last Name</label>
+                    <input type="text" class="input" id="reg-lname" name="lname" value="{{ form_data.lname|default:'' }}" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reg-uname">Username</label>
+                <input type="text" class="input" id="reg-uname" name="uname" value="{{ form_data.uname|default:'' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reg-email">Email</label>
+                <input type="email" class="input" id="reg-email" name="email" value="{{ form_data.email|default:'' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reg-psw">Password</label>
+                <div class="password-wrap">
+                    <input type="password" class="input" id="reg-psw" name="psw" required>
+                    <button type="button" class="toggle-pass" data-toggle-password="reg-psw">Show</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="reg-psw1">Confirm Password</label>
+                <div class="password-wrap">
+                    <input type="password" class="input" id="reg-psw1" name="psw1" required>
+                    <button type="button" class="toggle-pass" data-toggle-password="reg-psw1">Show</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+        </form>
+
+        <p style="margin:18px 0 0; text-align:center; color:var(--muted); font-size:0.9rem;">
+            Already registered? <a href="{% url 'login' %}">Sign in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My Vault History — StegaVault{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Personal StegaVault History</h1>
+    <p>Audit log of steganography, encryption, and forensics operations saved to your account ({{ user.username }}).</p>
+</div>
+
+<div class="card">
+    {% if operations %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Operation</th>
+                        <th>Source File</th>
+                        <th>Details</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for op in operations %}
+                    <tr>
+                        <td><span class="badge cyan">{{ op.get_operation_type_display }}</span></td>
+                        <td>{{ op.original_filename }}</td>
+                        <td style="color:var(--muted); font-size:0.85rem;">
+                            {% if op.details.dimensions %}{{ op.details.dimensions }}{% endif %}
+                            {% if op.details.bpc %} • {{ op.details.bpc }} BPC{% endif %}
+                            {% if op.details.encrypted %} • AES-GCM{% endif %}
+                            {% if op.details.scattered %} • Scatter{% endif %}
+                            {% if op.details.psnr_db %} • PSNR {{ op.details.psnr_db }} dB{% endif %}
+                            {% if op.details.verdict %} • {{ op.details.verdict }}{% endif %}
+                        </td>
+                        <td>{{ op.created_at|date:"Y-m-d H:i" }}</td>
+                        <td style="display:flex; gap:8px; align-items:center;">
+                            {% if op.output_file %}
+                                <a href="{{ op.output_file.url }}" download class="btn btn-secondary btn-sm">Download</a>
+                            {% endif %}
+                            <form action="{% url 'history_delete' op.id %}" method="post" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info" style="margin:0;">
+            No operations recorded yet. Use <a href="{% url 'encryption' %}">Hide Data</a>, <a href="{% url 'encrypt' %}">AES Encrypt</a>, or <a href="{% url 'analyze' %}">Forensics</a> while signed in to populate your vault.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
